@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>sockets — how it works</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#f5f5f3;--surface:#fff;--ink:#1c1f23;--muted:#9aa0a6;--accent:#f5853f;--field:#efefec}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding:24px 16px 60px}
+.card{max-width:680px;margin:0 auto;background:var(--surface);border-radius:28px;box-shadow:0 8px 28px rgba(28,31,35,.08);padding:40px 32px}
+.wordmark{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:lowercase}
+.wordmark::after{content:"";display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;margin-left:4px;vertical-align:middle}
+h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:20px 0 6px}
+h2{font-size:15px;font-weight:700;margin:28px 0 8px}
+p,li{font-size:14px;line-height:1.7;color:#3a3f45}
+ul{margin:8px 0 8px 20px}
+code{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--field);padding:2px 6px;border-radius:6px}
+a{color:var(--accent);text-decoration:none;font-weight:600}
+.back{display:inline-block;margin-bottom:16px;font-size:13px}
+.note{background:var(--field);border-radius:16px;padding:14px 18px;font-size:13px;line-height:1.6;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="card">
+<a class="back" href="index.html">&larr; back to sockets</a>
+<div class="wordmark">sockets</div>
+<h1>How it works</h1>
+<p>This page explains plainly what sockets protects, how, and where the honest limits are. No product should ask for your trust without telling you both halves.</p>
+
+<h2>The word is the key</h2>
+<p>When you type a secret word (or use a room code), your browser runs it through <code>PBKDF2</code> with 100,000 iterations of SHA-256 and derives 64 bytes: the first 32 become an <code>AES-256-GCM</code> encryption key, the next 12 become the room's address on the server. The word itself never leaves your browser. The derivation is deliberately expensive, which slows down bulk guessing — but it cannot make a short or common word safe.</p>
+
+<h2>What the server sees</h2>
+<ul>
+<li>Encrypted message blobs (ciphertext), each deleted within seconds of delivery.</li>
+<li>A room address that reveals nothing about the word that created it.</li>
+<li>Nicknames, presence, a settings flag, timestamps — all deleted when the room dissolves.</li>
+<li>Standard connection metadata: your IP address and connection timing, visible to Google Firebase and Vercel like any internet service.</li>
+</ul>
+<p>The server never sees your word, your key, or any readable message content.</p>
+
+<h2>Disposability</h2>
+<p>Rooms exist only while occupied. Server-side disconnect rules wipe the entire room the moment the last person leaves — including crashes and closed tabs, since the cleanup runs on Firebase's servers, not in your browser. Nothing waits around for anyone.</p>
+
+<h2>Honest limits</h2>
+<ul>
+<li><strong>Short or common words are guessable.</strong> sockets accepts words as short as 3 characters for convenience, and words that short — or common words of any length — can realistically be found by someone running guesses. Whoever finds your word can silently occupy your room. If your conversation matters, use a long, unusual word; the minimum is a floor, not a recommendation.</li>
+<li><strong>Anyone with the word is in.</strong> The word is the entire identity system. Rooms are capped at two people, but share the word only with the person you mean.</li>
+<li><strong>You are trusting this site's code.</strong> sockets runs as JavaScript served by this website. Whoever controls the deployment could, in principle, serve different code. This is true of every browser-based encryption tool; it is why we publish the <a href="https://github.com/ScopeXD/sockets">source for inspection</a>.</li>
+<li><strong>Metadata exists.</strong> Encryption hides what you said, not that a connection happened. IPs and timing are visible to infrastructure providers.</li>
+<li><strong>The panic screen fools glances, not forensics.</strong> It is a convenience for shared spaces, nothing more.</li>
+</ul>
+
+<div class="note"><strong>Report abuse:</strong> if you become aware of illegal use of sockets, see the <a href="report.html">report abuse page</a>.</div>
+
+<p style="margin-top:20px"><a href="legal.html">Privacy &amp; terms</a></p>
+</div>
+</body>
+</html>

@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>sockets. — instant chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#f5f5f3;--surface:#ffffff;--field:#efefec;--ink:#1c1f23;--muted:#9aa0a6;--accent:#f5853f;--green:#3aa26b;--danger:#c94f38}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
+.container{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:12px;gap:12px;animation:fadeIn .4s ease}
+
+/* Wordmark */
+.wordmark{font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:lowercase;color:var(--ink)}
+.wordmark::after{content:"";display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;margin-left:4px;vertical-align:middle}
+
+/* Cards */
+.card{background:var(--surface);border-radius:24px;box-shadow:0 8px 28px rgba(28,31,35,.08);padding:32px}
+
+/* Header bar */
+.header-bar{background:var(--surface);border-radius:999px;box-shadow:0 2px 10px rgba(28,31,35,.06);padding:12px 20px;display:flex;align-items:center;justify-content:space-between}
+.status-chip{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:background .3s}
+.status-dot.online{background:var(--green);animation:pulse 2s infinite}
+.status-chip{cursor:pointer;position:relative}
+.activity-popover{display:none;opacity:0;transition:opacity .2s ease;position:absolute;top:calc(100% + 8px);right:0;background:var(--surface);border-radius:16px;box-shadow:0 8px 28px rgba(28,31,35,.12);padding:16px;width:220px;z-index:50}
+.activity-popover.show{display:block;opacity:1}
+.activity-popover h4{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:10px}
+.activity-log{list-style:none;font-size:12px;color:var(--ink);line-height:1.8}
+.activity-log li{display:flex;align-items:center;gap:6px}
+.activity-log li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.activity-log li.active::before{background:var(--green)}
+.settings-popover{display:none;opacity:0;transition:opacity .2s ease;position:absolute;top:calc(100% + 8px);left:0;background:var(--surface);border-radius:16px;box-shadow:0 8px 28px rgba(28,31,35,.12);padding:16px;width:200px;z-index:50}
+.settings-popover.show{display:block;opacity:1}
+.settings-item{display:flex;align-items:center;gap:10px}
+.status-dot.flash{animation:dotFlash .6s ease}
+.typing-dots{display:inline-flex;gap:3px}
+.typing-dots span{width:4px;height:4px;border-radius:50%;background:var(--muted);animation:typingBounce 1.2s infinite}
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes typingBounce{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes dotFlash{0%,100%{transform:scale(1)}50%{transform:scale(2);background:var(--danger);box-shadow:0 0 12px var(--danger)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(58,162,107,.4)}50%{box-shadow:0 0 0 6px rgba(58,162,107,0)}}
+
+/* Chat area */
+.chat-area{flex:1;overflow-y:auto;padding:8px 4px;display:flex;flex-direction:column;gap:4px}
+.msg{max-width:78%;padding:8px 12px;font-size:13px;line-height:1.45;animation:fadeIn .25s ease;word-wrap:break-word}
+.msg.sent{align-self:flex-end;background:var(--ink);color:#fff;border-radius:14px 14px 4px 14px}
+.msg.received{align-self:flex-start;background:var(--surface);box-shadow:0 2px 10px rgba(28,31,35,.06);border-radius:14px 14px 14px 4px}
+.msg .time{font-size:10px;opacity:0;margin-top:2px;display:block;font-family:'IBM Plex Mono',monospace;transition:opacity .2s;height:0;overflow:hidden}
+.msg:hover .time{opacity:.5;height:auto}
+.msg.system{align-self:center;background:transparent;color:var(--muted);font-size:12px;padding:4px;max-width:90%;text-align:center;font-weight:600}
+
+/* Input bar */
+.input-bar{background:var(--surface);border-radius:999px;box-shadow:0 8px 28px rgba(28,31,35,.08);padding:6px 6px 6px 20px;display:flex;align-items:center;gap:8px}
+.input-bar input{flex:1;background:transparent;border:none;color:var(--ink);font-size:14px;font-family:'Plus Jakarta Sans',sans-serif;outline:none}
+.input-bar input::placeholder{color:var(--muted)}
+.send-btn{width:42px;height:42px;border-radius:50%;background:var(--ink);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.send-btn:active{transform:scale(.985)}
+.send-btn:disabled{opacity:.3;cursor:not-allowed}
+
+/* Controls bar */
+.controls-bar{display:flex;align-items:center;gap:10px;padding:0 8px}
+.toggle-chip{display:flex;align-items:center;gap:6px;background:var(--surface);border-radius:999px;padding:6px 12px;box-shadow:0 2px 10px rgba(28,31,35,.06);font-size:11px;font-weight:600;color:var(--muted)}
+.toggle{position:relative;width:32px;height:18px;cursor:pointer}
+.toggle input{opacity:0;width:0;height:0}
+.toggle .slider{position:absolute;inset:0;background:var(--field);border-radius:18px;transition:.3s}
+.toggle .slider:before{content:"";position:absolute;height:14px;width:14px;left:2px;bottom:2px;background:var(--muted);border-radius:50%;transition:.3s}
+.toggle input:checked+.slider{background:var(--green)}
+.toggle input:checked+.slider:before{transform:translateX(14px);background:#fff}
+.panic-chip{margin-left:auto;background:var(--surface);border:none;border-radius:999px;padding:8px 18px;font-size:12px;font-weight:700;color:var(--danger);cursor:pointer;box-shadow:0 2px 10px rgba(28,31,35,.06);transition:transform .15s}
+.panic-chip:active{transform:scale(.985)}
+
+/* Login screen */
+.login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;transition:opacity .3s ease}
+.login-card{background:var(--surface);border-radius:28px;box-shadow:0 8px 28px rgba(28,31,35,.08);padding:40px 32px;width:100%;max-width:400px;text-align:center}
+.login-card h2{font-size:24px;font-weight:700;letter-spacing:-0.02em;line-height:1.3;margin-bottom:6px}
+.login-card .subtitle{color:var(--muted);font-size:13px;margin-bottom:28px;line-height:1.55}
+.login-card input{width:100%;background:var(--field);border:none;border-radius:16px;padding:14px 18px;color:var(--ink);font-size:14px;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:12px;outline:none;text-align:center;transition:all .2s}
+.login-card input:focus{background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.login-card input::placeholder{color:var(--muted)}
+
+/* Buttons */
+.btn-primary{width:100%;padding:14px;background:var(--ink);border:none;border-radius:999px;color:#fff;font-size:14px;font-weight:600;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;margin-top:8px;transition:transform .15s}
+.btn-primary:active{transform:scale(.985)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.btn-secondary{width:100%;padding:14px;background:var(--field);border:none;border-radius:999px;color:var(--ink);font-size:14px;font-weight:600;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;margin-top:8px;transition:transform .15s}
+.btn-secondary:active{transform:scale(.985)}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--field);border-radius:999px;padding:4px}
+.tab{flex:1;padding:10px;cursor:pointer;font-size:12px;font-weight:600;background:transparent;border:none;color:var(--muted);border-radius:999px;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif}
+.tab.active{background:var(--surface);color:var(--ink);box-shadow:0 2px 10px rgba(28,31,35,.06)}
+.tab-group{display:flex;flex:2;border:1px solid rgba(245,133,63,.45);border-radius:999px}
+.tab-word{flex:1}
+
+/* Share box */
+.share-box{background:var(--field);border-radius:16px;padding:16px;margin:14px 0;text-align:left}
+.share-box .eyebrow{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted)}
+.share-box .code-display{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:500;color:var(--ink);text-align:center;padding:10px 0;letter-spacing:2px}
+.share-box .link-display{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);word-break:break-all;padding:6px 0}
+.copy-btn{width:100%;background:var(--surface);border:none;border-radius:999px;padding:10px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;margin-top:8px;font-family:'Plus Jakarta Sans',sans-serif;box-shadow:0 2px 10px rgba(28,31,35,.06);transition:transform .15s}
+.copy-btn:active{transform:scale(.985)}
+
+.error-text{color:var(--danger);font-size:12px;font-weight:600;margin-top:10px;min-height:18px}
+.waiting-text{color:var(--muted);font-size:12px;margin-top:12px;font-weight:600}
+.hidden{display:none!important}
+.login-card > div[id]{animation:fadeIn .2s ease}
+.panelStack{display:grid}
+.panelStack > div{grid-area:1/1}
+.panelStack > div.off{visibility:hidden;opacity:0;pointer-events:none;transition:none;animation:none!important}
+
+/* Focus states */
+*:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:8px}
+
+/* Motion */
+.info-dot:hover + .info-tip{display:block!important}
+.emoji-btn{width:36px;height:36px;border-radius:50%;background:var(--field);border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:transform .15s;flex-shrink:0}
+.emoji-btn:active{transform:scale(.9)}
+.emoji-picker{display:none;position:absolute;bottom:calc(100% + 8px);right:0;background:var(--surface);border-radius:16px;box-shadow:0 8px 28px rgba(28,31,35,.12);padding:12px;width:260px;max-width:calc(100vw - 40px);z-index:50}
+.emoji-picker.show{display:block;animation:fadeIn .2s ease}
+.emoji-grid{display:flex;flex-wrap:wrap;gap:4px;max-height:160px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.emoji-grid button{width:32px;height:32px;border:none;background:transparent;border-radius:8px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.emoji-grid button:hover{background:var(--field)}
+.emoji-tabs{display:flex;gap:4px;margin-bottom:8px;overflow-x:auto}
+.emoji-tabs button{border:none;background:var(--field);border-radius:8px;padding:4px 8px;font-size:14px;cursor:pointer}
+.emoji-tabs button.active{background:var(--ink);filter:grayscale(0)}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.emoji-btn{width:36px;height:36px;border-radius:50%;background:var(--field);border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:transform .15s;flex-shrink:0}
+.emoji-btn:active{transform:scale(.9)}
+.emoji-picker{display:none;position:absolute;bottom:calc(100% + 8px);right:0;background:var(--surface);border-radius:16px;box-shadow:0 8px 28px rgba(28,31,35,.12);padding:12px;width:260px;max-width:calc(100vw - 40px);z-index:50}
+.emoji-picker.show{display:block;animation:fadeIn .2s ease}
+.emoji-grid{display:flex;flex-wrap:wrap;gap:4px;max-height:160px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.emoji-grid button{width:32px;height:32px;border:none;background:transparent;border-radius:8px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.emoji-grid button:hover{background:var(--field)}
+.emoji-tabs{display:flex;gap:4px;margin-bottom:8px;overflow-x:auto}
+.emoji-tabs button{border:none;background:var(--field);border-radius:8px;padding:4px 8px;font-size:14px;cursor:pointer}
+.emoji-tabs button.active{background:var(--ink);filter:grayscale(0)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.shake{animation:shake .3s ease 2;box-shadow:inset 0 0 0 1px var(--danger)!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="login-screen" id="loginScreen">
+<div class="login-card">
+<h2 style="font-size:36px;margin-bottom:4px"><span class="wordmark" style="font-size:36px;letter-spacing:0.08em">sockets</span></h2>
+
+<p class="subtitle">No login. No sign up. Instant chat.</p>
+
+<input type="text" id="nickname" placeholder="Nickname" maxlength="20" autofocus style="text-align:left">
+<div id="nickWarn" style="color:var(--danger);font-size:12px;font-weight:600;text-align:center;margin-top:6px;min-height:16px;transition:opacity .2s"></div>
+
+<div class="tabs">
+<div class="tab-group">
+<button class="tab active" data-tab="random" onclick="switchTab('random')">Create</button>
+<button class="tab" data-tab="join" onclick="switchTab('join')">Join</button>
+</div>
+<button class="tab tab-word" data-tab="password" onclick="switchTab('password')">Secret Word</button>
+</div>
+
+<div class="panelStack">
+<!-- PASSWORD TAB -->
+<div id="passwordTab" class="off">
+<p class="subtitle" style="margin-bottom:16px">Both pick an exact same word to connect. <span style="position:relative;display:inline-flex;align-items:center"><span class="info-dot" style="width:14px;height:14px;border-radius:50%;background:var(--field);display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--muted);cursor:help;border:1px solid var(--muted)">i</span><span class="info-tip" style="display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:11px;font-weight:400;padding:8px 12px;border-radius:10px;white-space:normal;width:240px;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.15);line-height:1.5">Pick any single word, 3+ characters, no spaces — longer and stranger is much safer, since anyone who guesses your word can join. Both people must type it exactly the same, and it's case-sensitive. The word becomes your room key and encrypts your messages. Use the same word anytime to reconnect.</span></span></p>
+<input type="text" id="passwordInput" placeholder="Secret word, no spaces" maxlength="64">
+<button class="btn-primary" onclick="joinWithPassword()">Enter room</button>
+<div class="error-text" id="passwordError"></div>
+</div>
+
+<!-- RANDOM TAB -->
+<div id="randomTab">
+<p class="subtitle" style="margin-bottom:16px">Generate a room code</p>
+<div id="codeWrap" class="hidden" style="position:relative;margin-bottom:12px"><div id="codePreview" style="width:100%;background:var(--field);border:none;border-radius:16px;padding:14px 18px;font-family:'IBM Plex Mono',monospace;font-size:15px;text-align:center;color:var(--ink);letter-spacing:1px"></div><button id="regenBtn" onclick="createRoom()" class="hidden" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:4px" title="Regenerate"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg></button></div>
+<button class="btn-primary" id="createBtn" onclick="createRoom()">Generate</button>
+<div id="shareSection" class="hidden">
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="copy-btn" style="flex:1;margin:0;padding:10px;font-size:11px" onclick="copyCode(event)">Copy code</button>
+<button class="copy-btn" style="flex:1;margin:0;padding:10px;font-size:11px" onclick="copyLink(event)">Copy link</button>
+</div>
+<div id="linkDisplay" style="display:none"></div>
+<button class="btn-secondary" id="enterChatBtn" onclick="enterChat()" style="margin-top:12px">Enter chat</button>
+</div>
+<div class="error-text" id="createError"></div>
+</div>
+<!-- JOIN TAB -->
+<div id="joinTab" class="off">
+<p class="subtitle" style="margin-bottom:16px">Enter a room code</p>
+<input type="text" id="joinCode" placeholder="Room code">
+<button class="btn-primary" id="joinBtn" onclick="joinRoom()">Join room</button>
+<div class="error-text" id="joinError"></div>
+</div>
+</div>
+<div style="margin-top:24px;text-align:center">
+<p style="font-size:11px;color:var(--muted)"><a href="legal.html" style="color:var(--muted);text-decoration:none;font-weight:600">Privacy &amp; terms</a> &nbsp;&middot;&nbsp; <a href="security.html" style="color:var(--muted);text-decoration:none;font-weight:600">How it works</a> &nbsp;&middot;&nbsp; <a href="report.html" style="color:var(--muted);text-decoration:none;font-weight:600">Report abuse</a></p>
+<p id="copyLine" onclick="revealParent()" style="font-size:10px;color:var(--muted);margin-top:8px;opacity:.7;cursor:default;transition:opacity .3s;user-select:none">&copy; 2026 sockets &mdash; no accounts, no history, nothing kept</p>
+</div>
+</div>
+</div>
+
+<div class="container" id="chatContainer" style="display:none">
+<div class="header-bar">
+<div class="wordmark" onclick="toggleSettings()" style="cursor:pointer;position:relative">sockets<div class="settings-popover" id="settingsPopover" onclick="event.stopPropagation()"><div class="settings-item"><label class="toggle"><input type="checkbox" id="autoDeleteToggle" onchange="toggleAutoDelete()"><span class="slider"></span></label><span style="font-size:12px;color:var(--ink);font-weight:600">30 sec auto delete</span></div><div class="settings-item" style="margin-top:12px"><button onclick="event.stopPropagation(); clearChat()" style="width:100%;background:var(--field);border:none;border-radius:12px;padding:10px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;font-family:inherit">Clear chat</button></div>
+<div class="settings-item" style="margin-top:8px"><button onclick="event.stopPropagation(); goToLobby()" style="width:100%;background:var(--field);border:none;border-radius:12px;padding:10px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;font-family:inherit">Leave to lobby</button></div></div></div>
+<div class="status-chip" onclick="toggleActivity()"><span class="status-dot" id="statusDot"></span><span id="statusText">Alone</span><div class="activity-popover" id="activityPopover"><h4>Log</h4><ul class="activity-log" id="activityLog"></ul><h4 style="margin-top:12px">Status</h4><div id="activityStatus" style="font-size:12px;color:var(--ink);line-height:1.8"></div></div></div>
+</div>
+<div style="position:relative;padding:6px 12px;text-align:center"><span style="font-size:11px;color:var(--muted);font-weight:500">Nothing is stored. Close the tab and it disappears.</span><button class="panic-chip" onclick="panicDelete()" title="Press Esc" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)">PANIC</button></div>
+<div class="chat-area" id="chatArea">
+</div>
+<div id="typingRow" style="height:20px;padding:0 20px 2px;display:none"><span id="typingText" style="font-size:11px;color:var(--muted);font-weight:500;display:inline-flex;align-items:center;gap:5px"></span></div>
+<div class="input-bar">
+<input type="text" id="msgInput" placeholder="Message..." oninput="signalTyping()" onkeydown="if(event.key==='Enter')sendMessage()">
+<div style="position:relative"><button class="emoji-btn" onclick="toggleEmoji(event)">☺</button><div class="emoji-picker" id="emojiPicker"></div></div>
+<button class="send-btn" id="sendBtn" onclick="sendMessage()">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
+</button>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(function(){
+"use strict";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCNBovXwqk9vK3P1Z6NR5ZYbvXr6OE0-wY",
+  authDomain: "sockets-f3e0e.firebaseapp.com",
+  databaseURL: "https://sockets-f3e0e-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "sockets-f3e0e",
+  storageBucket: "sockets-f3e0e.firebasestorage.app",
+  messagingSenderId: "388216485101",
+  appId: "1:388216485101:web:9e4c6e33540296ce3d48e4"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let encKey, myName = "", myId = "", roomCode = "";
+let sessionSecret = "";
+
+// Session survives a refresh (sessionStorage is per-tab and dies when the tab closes,
+// so the disposable model holds: closing the tab still ends everything).
+const SESSION_KEY = "sockets_s";
+function saveSession(secret, display) {
+  sessionSecret = secret;
+  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ s: secret, d: display, n: myName, id: myId })); } catch (e) {}
+}
+function clearSession() {
+  sessionSecret = "";
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+}
+function loadSession() {
+  try { const raw = sessionStorage.getItem(SESSION_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+let currentRoomPath = "";
+let partnerOnline = false;
+let autoDeleteOn = false;
+let deleteTimers = [];
+let chatArea = document.getElementById("chatArea");
+
+const _sess = loadSession();
+myId = (_sess && _sess.id) ? _sess.id : "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// Random nickname generator
+const ADJECTIVES=["Swift","Quiet","Bold","Sly","Cool","Hazy","Pale","Dark","Soft","Wild"];
+const ANIMALS=["Fox","Owl","Wolf","Cat","Hawk","Bear","Lynx","Crow","Moth","Hare"];
+function randomNickname(){return ADJECTIVES[Math.floor(Math.random()*ADJECTIVES.length)]+" "+ANIMALS[Math.floor(Math.random()*ANIMALS.length)];}
+window.warnNickname = function(){
+  const nick = document.getElementById("nickname");
+  const warn = document.getElementById("nickWarn");
+  if (warn) warn.textContent = "Enter a nickname first";
+  nick.classList.remove("shake");
+  void nick.offsetWidth;
+  nick.classList.add("shake");
+};
+
+window.onload = () => {
+  const sess = loadSession();
+  if (sess && sess.s) { autoReconnect(sess); return; }
+  const nick = document.getElementById("nickname");
+  nick.focus();
+  // Any interaction in the lobby without a nickname nudges the user to enter one
+  const nudge = (e) => {
+    if (nick.value.trim() || (e && e.target === nick) || nick.disabled) return;
+    window.warnNickname();
+    nick.focus();
+  };
+  document.getElementById("loginScreen").addEventListener("click", nudge);
+  // Typing into any other field or pressing a key without a nickname also nudges
+  document.getElementById("loginScreen").addEventListener("keydown", (e) => {
+    if (e.target === nick || nick.disabled || nick.value.trim()) return;
+    e.preventDefault();
+    nudge(e);
+  });
+  nick.addEventListener("input", () => {
+    if (nick.value.trim()) { nick.classList.remove("shake"); document.getElementById("nickWarn").textContent = ""; }
+  });
+  // Read from hash fragment (never sent to server, never in browser history)
+  const hash = window.location.hash.slice(1);
+  const params = new URLSearchParams(hash);
+  const code = params.get("room");
+  if (code) { document.getElementById("joinCode").value = code; switchTab("join"); }
+  const pw = params.get("pw");
+  if (pw) { document.getElementById("passwordInput").value = pw; switchTab("password"); }
+};
+
+async function autoReconnect(sess) {
+  try {
+    myName = sess.n; roomCode = sess.d || "session";
+    ({ key: encKey, path: currentRoomPath } = await deriveFromSecret(sess.s));
+    const presSnap = await db.ref(currentRoomPath + "/presence").get();
+    const others = presSnap.exists() ? Object.keys(presSnap.val()).filter(k => k !== myId).length : 0;
+    if (others >= 2) {
+      clearSession();
+      switchTab("password");
+      document.getElementById("passwordError").textContent = "That room is now full.";
+      return;
+    }
+    sessionSecret = sess.s;
+    await db.ref(currentRoomPath).update({ active: true });
+    document.getElementById("nickname").value = myName;
+    document.getElementById("nickname").disabled = true;
+    document.getElementById("nickname").style.opacity = "0.6";
+    enterChat();
+    startAloneCheck();
+    await startListening();
+  } catch (e) { clearSession(); }
+}
+
+window.switchTab = function(tab) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+  ["createError", "joinError", "passwordError"].forEach(id => document.getElementById(id).textContent = "");
+  const map = { random: "randomTab", join: "joinTab", password: "passwordTab" };
+  Object.entries(map).forEach(([key, id]) => document.getElementById(id).classList.toggle("off", key !== tab));
+  const shown = document.getElementById(map[tab]);
+  shown.style.animation = "none";
+  void shown.offsetWidth;
+  shown.style.animation = "fadeIn .15s ease";
+};
+
+function generateCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 4; i++) { if (i > 0) code += "-"; for (let j = 0; j < 4; j++) code += chars[Math.floor(Math.random() * chars.length)]; }
+  return code;
+}
+
+function cleanCode(c) { return c.replace(/[^A-Za-z0-9]/g, "").toUpperCase(); }
+
+// One PBKDF2 run yields 64 bytes: first 32 = AES key, next 12 = DB path.
+// The path costs 100k iterations to compute, which slows anyone probing the DB for guessed words.
+async function deriveFromSecret(secret) {
+  const enc = new TextEncoder();
+  const km = await crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode("securelink-v3-2024"), iterations: 100000, hash: "SHA-256" }, km, 512));
+  const key = await crypto.subtle.importKey("raw", bits.slice(0, 32), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+  const path = "chatrooms/" + [...bits.slice(32, 44)].map(b => b.toString(16).padStart(2, "0")).join("");
+  return { key, path };
+}
+
+async function encrypt(text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, encKey, new TextEncoder().encode(text));
+  return btoa(String.fromCharCode(...iv) + String.fromCharCode(...new Uint8Array(ct)));
+}
+
+async function decrypt(b64) {
+  const raw = atob(b64);
+  const iv = new Uint8Array([...raw].slice(0, 12).map(c => c.charCodeAt(0)));
+  const ct = new Uint8Array([...raw].slice(12).map(c => c.charCodeAt(0)));
+  const dec = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, encKey, ct);
+  return new TextDecoder().decode(dec);
+}
+
+function addMsg(text, type) {
+  // "status" lines (join/leave/alone) are transient: only the latest one is kept
+  if (type === "status") {
+    const prev = chatArea.querySelector(".msg.status");
+    if (prev) prev.remove();
+  }
+  const d = document.createElement("div"); d.className = "msg " + (type === "status" ? "system status" : type);
+  const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (type === "system" || type === "status") d.textContent = text;
+  else d.innerHTML = escapeHtml(text) + '<span class="time">' + now + "</span>";
+  chatArea.appendChild(d); chatArea.scrollTop = chatArea.scrollHeight;
+  // Auto-delete after 30s if toggle is on
+  if (autoDeleteOn && type !== "system") {
+    const msgEl = d;
+    const timer = setTimeout(() => {
+      if (msgEl && msgEl.parentNode) {
+        msgEl.style.opacity = "0";
+        msgEl.style.transform = "translateY(-8px)";
+        msgEl.style.transition = "all 0.3s ease";
+        setTimeout(() => msgEl.remove(), 300);
+      }
+    }, 30000);
+    deleteTimers.push(timer);
+  }
+}
+
+function escapeHtml(str) { const div = document.createElement("div"); div.textContent = str; return div.innerHTML; }
+
+function setOnline(name) {
+  if (aloneTimer) { clearTimeout(aloneTimer); aloneTimer = null; }
+  partnerOnline = true;
+  db.ref(currentRoomPath).onDisconnect().cancel();
+  db.ref(currentRoomPath + "/settings").onDisconnect().remove();
+  db.ref(currentRoomPath + "/panic").onDisconnect().remove();
+  logActivity(name + " joined", true);
+  setStatus([{text: "Connected", muted: false}]);
+  flashDot();
+  document.getElementById("statusDot").classList.add("online");
+  document.getElementById("statusText").textContent = name + " is online";
+  addMsg(name + " joined the chat", "status");
+}
+
+window.enterChat = function() {
+  if (document.getElementById("loginScreen").style.opacity === "0") return;
+  document.getElementById("loginScreen").style.opacity = "0";
+  setTimeout(function() { document.getElementById("loginScreen").style.display = "none"; }, 300);
+  logActivity("You joined", true);
+  setStatus([{text: "You are alone in the room", muted: false}]);
+  document.getElementById("chatContainer").style.display = "flex";
+  document.getElementById("msgInput").focus();
+};
+
+// ─── Auto-delete toggle (synced) ────────────────────────────────────
+window.toggleAutoDelete = function() {
+  autoDeleteOn = document.getElementById("autoDeleteToggle").checked;
+  // Label is inline in settings popover
+  if (roomCode) {
+    db.ref(currentRoomPath + "/settings/autoDelete").set(autoDeleteOn);
+  }
+};
+
+// ─── Panic Delete (synced — shows fake offline page on BOTH sides) ──
+let panicStash = "";
+let leaving = false;
+window.panicDelete = function() {
+  if (roomCode) {
+    db.ref(currentRoomPath + "/panic").set({ triggered: true, by: myId, name: myName, ts: Date.now() });
+    db.ref(currentRoomPath + "/messages").remove();
+    logActivity("You panicked", false);
+  }
+  showOfflinePage();
+};
+
+function showOfflinePage() {
+  if (sessionSecret) { panicStash = sessionSecret; clearSession(); }
+  deleteTimers.forEach(t => clearTimeout(t));
+  deleteTimers = [];
+  // Clear chat messages from DOM
+  const msgs = chatArea.querySelectorAll(".msg:not(.system)");
+  msgs.forEach(m => m.remove());
+  // Show panic overlay (no DOM destruction)
+  let overlay = document.getElementById("panicOverlay");
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "panicOverlay";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;opacity:0;transition:opacity .3s ease";
+    overlay.innerHTML = '<div style="max-width:600px;margin:40px auto;padding:40px;font-family:Roboto,Arial,sans-serif;color:#333"><div style="margin-bottom:24px;width:76px;height:76px;border:3px solid #666;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:32px;color:#666;font-weight:bold">://</div><h1 style="font-size:28px;font-weight:400;margin-bottom:16px;color:#333">No internet</h1><p style="font-size:16px;color:#646464;margin-bottom:20px;line-height:1.6">There is something wrong with the proxy server, or the address is incorrect.</p><p style="font-size:16px;color:#646464;margin-bottom:6px"><span onclick="returnToChat()" style="cursor:pointer">Try:</span></p><ul style="margin-left:24px;margin-bottom:24px;list-style:disc"><li style="font-size:16px;color:#646464;margin-bottom:8px">Contacting the system admin</li><li style="font-size:16px;margin-bottom:8px"><span style="color:#1a73e8">Checking the proxy address</span></li></ul><p style="display:inline-block;background:#fff8e1;padding:6px 10px;font-size:14px;color:#333;font-family:monospace;margin-bottom:32px;border-radius:2px">ERR_PROXY_CONNECTION_FAILED</p><br><br><button style="border:1px solid #dadce0;background:#fff;color:#333;padding:8px 20px;border-radius:4px;font-size:14px;cursor:default;margin-top:16px">Details</button></div>';
+    document.body.appendChild(overlay);
+  }
+  overlay.style.display = "block";
+  requestAnimationFrame(function() { overlay.style.opacity = "1"; });
+  document.title = "No internet";
+}
+
+window.returnToChat = function() {
+  if (panicStash) { saveSession(panicStash, roomCode); panicStash = ""; }
+  // Just hide the overlay
+  var overlay = document.getElementById("panicOverlay");
+  if (overlay) { overlay.style.opacity = "0"; setTimeout(function() { overlay.style.display = "none"; }, 300); }
+  document.title = "sockets";
+  // Clear the panic flag so we don't re-trigger
+  if (roomCode) {
+    db.ref(currentRoomPath + "/panic").remove();
+    // Resync the presence indicator from the source of truth
+    db.ref(currentRoomPath + "/presence").get().then(function(snap) {
+      var others = snap.exists() ? Object.entries(snap.val()).filter(function(e) { return e[0] !== myId; }) : [];
+      var dot = document.getElementById("statusDot");
+      var st = document.getElementById("statusText");
+      if (others.length > 0) {
+        partnerOnline = true;
+        dot.classList.add("online");
+        st.textContent = others[0][1].name + " is online";
+        db.ref(currentRoomPath).onDisconnect().cancel();
+      } else {
+        partnerOnline = false;
+        dot.classList.remove("online");
+        st.textContent = "Alone";
+        db.ref(currentRoomPath).onDisconnect().remove();
+      }
+    });
+  }
+};
+
+// ─── Listen for messages & presence ─────────────────────────────────
+async function startListening() {
+  const messagesRef = db.ref(currentRoomPath + "/messages");
+  const presenceRef = db.ref(currentRoomPath + "/presence");
+
+  messagesRef.orderByChild("ts").startAt(Date.now() - 60000).on("child_added", async (snapshot) => {
+    const msg = snapshot.val();
+    if (msg.sender === myId) {
+      // Sender deletes their own message after a short delay (gives receiver time to get it)
+      setTimeout(() => { snapshot.ref.remove(); }, 3000);
+      return;
+    }
+    try {
+      const text = await decrypt(msg.data);
+      addMsg(text, "received");
+      // Delete message from Firebase after reading it
+      snapshot.ref.remove();
+    } catch (e) {
+      console.error("Decrypt error:", e);
+    }
+  });
+
+  // Typing indicator: show when the OTHER person is typing
+  const typingRef = db.ref(currentRoomPath + "/typing");
+  db.ref(currentRoomPath + "/typing/" + myId).onDisconnect().remove();
+  typingRef.on("value", (snap) => {
+    const row = document.getElementById("typingRow");
+    const txt = document.getElementById("typingText");
+    let other = null;
+    if (snap.exists()) {
+      const now = Date.now();
+      snap.forEach((c) => {
+        const v = c.val();
+        // ignore self and stale entries (older than 5s)
+        if (c.key !== myId && v && (!v.ts || now - v.ts < 5000)) other = v.name || "Someone";
+      });
+    }
+    if (other) {
+      txt.innerHTML = escapeHtml(other) + " is typing<span class='typing-dots'><span></span><span></span><span></span></span>";
+      row.style.display = "block";
+    } else {
+      row.style.display = "none";
+    }
+  });
+
+  // Presence
+  const myPresence = presenceRef.child(myId);
+  myPresence.set({ name: myName, online: true, ts: Date.now() });
+  myPresence.onDisconnect().remove();
+  // Self-heal: if our presence entry is deleted while we're still connected
+  // (e.g. a late onDisconnect from the connection before a refresh), re-assert it
+  myPresence.on("value", function(snap) {
+    if (!snap.exists() && !leaving) {
+      myPresence.set({ name: myName, online: true, ts: Date.now() });
+      myPresence.onDisconnect().remove();
+    }
+  });
+  // When disconnecting, clean up room data (truly disposable)
+  const roomPathStr = currentRoomPath;
+  // Room dissolves when the last person leaves: while alone, your disconnect wipes the whole room.
+  // When a partner is present this gets cancelled and only your presence entry is removed.
+  db.ref(roomPathStr).onDisconnect().remove();
+  db.ref(roomPathStr + "/settings").onDisconnect().remove();
+  db.ref(roomPathStr + "/panic").onDisconnect().remove();
+
+  presenceRef.on("child_added", (snapshot) => {
+    const data = snapshot.val();
+    if (snapshot.key !== myId && data.online) {
+      setOnline(data.name);
+      // Auto-enter chat for host when guest joins
+      if (document.getElementById("loginScreen").style.display !== "none") {
+        enterChat();
+      }
+    }
+  });
+
+  presenceRef.on("child_removed", (snapshot) => {
+    const data = snapshot.val();
+    if (snapshot.key !== myId) {
+      partnerOnline = false;
+      db.ref(currentRoomPath).onDisconnect().remove();
+      document.getElementById("statusDot").classList.remove("online");
+      document.getElementById("statusText").textContent = "Alone";
+      addMsg(data.name + " left. You’re alone now — the room closes when you leave.", "status");
+      logActivity(data.name + " left", false);
+      setStatus([{text: "You are alone in the room", muted: false}]);
+      flashDot();
+    }
+  });
+
+  // Listen for synced settings (auto-delete toggle)
+  db.ref(currentRoomPath + "/settings/autoDelete").on("value", (snapshot) => {
+    const val = snapshot.val();
+    if (val !== null) {
+      autoDeleteOn = val;
+      document.getElementById("autoDeleteToggle").checked = val;
+      // Synced toggle state
+    }
+  });
+
+  // Listen for panic signal from the other user
+  db.ref(currentRoomPath + "/panic").on("value", (snapshot) => {
+    const val = snapshot.val();
+    if (val && val.triggered) {
+      if (val.by && val.by !== myId) logActivity((val.name || "Someone") + " panicked", false);
+      showOfflinePage();
+    }
+  });
+}
+
+// ─── Create Room ────────────────────────────────────────────────────
+window.joinWithPassword = async function() {
+  myName = document.getElementById("nickname").value.trim();
+  if (!myName) { window.warnNickname(); document.getElementById("nickname").focus(); return; }
+  const password = document.getElementById("passwordInput").value.trim();
+  if (password.length < 3) { document.getElementById("passwordError").textContent = "Too short — use at least 3 characters."; return; }
+  if (/\s/.test(password)) { document.getElementById("passwordError").textContent = "No spaces — use one continuous word."; return; }
+  document.getElementById("passwordError").textContent = "";
+
+  try {
+    roomCode = password;
+    ({ key: encKey, path: currentRoomPath } = await deriveFromSecret("pw:" + password));
+    const roomPath = currentRoomPath;
+    document.getElementById("passwordInput").value = "";
+
+    // Check room not full BEFORE creating anything (excluding our own entry from a refresh)
+    const presenceSnap = await db.ref(roomPath + "/presence").get();
+    if (presenceSnap.exists() && Object.keys(presenceSnap.val()).filter(k => k !== myId).length >= 2) {
+      document.getElementById("passwordError").textContent = "Room is full (max 2 people).";
+      return;
+    }
+
+    // update() instead of set() so two people connecting at once don't clobber each other
+    const roomSnap = await db.ref(roomPath).get();
+    if (!roomSnap.exists()) {
+      await db.ref(roomPath).update({ created: firebase.database.ServerValue.TIMESTAMP, active: true, type: "password" });
+    }
+
+    saveSession("pw:" + password, password);
+    document.getElementById("nickname").disabled = true;
+    document.getElementById("nickname").style.opacity = "0.6";
+    enterChat();
+    startAloneCheck();
+    await startListening();
+  } catch (e) {
+    document.getElementById("passwordError").textContent = "Error: " + e.message;
+  }
+};
+
+window.createRoom = async function() {
+  myName = document.getElementById("nickname").value.trim();
+  if (!myName) { window.warnNickname(); document.getElementById("nickname").focus(); return; }
+  document.getElementById("createError").textContent = "";
+
+  try {
+    roomCode = generateCode();
+    ({ key: encKey, path: currentRoomPath } = await deriveFromSecret("code:" + cleanCode(roomCode)));
+    document.getElementById("nickname").disabled = true;
+    document.getElementById("nickname").style.opacity = "0.6";
+    document.getElementById("createBtn").classList.add("hidden");
+    document.getElementById("regenBtn").classList.remove("hidden");
+    document.getElementById("shareSection").classList.remove("hidden");
+    document.getElementById("shareSection").style.animation = "fadeIn .3s ease";
+    document.getElementById("codeWrap").classList.remove("hidden");
+    document.getElementById("codeWrap").style.animation = "fadeIn .3s ease";
+    document.getElementById("codePreview").textContent = roomCode;
+    document.getElementById("linkDisplay").textContent = window.location.origin + window.location.pathname + "#room=" + roomCode;
+
+    await db.ref(currentRoomPath).update({ created: firebase.database.ServerValue.TIMESTAMP, active: true });
+    saveSession("code:" + cleanCode(roomCode), roomCode);
+
+    startListening();
+  } catch (e) {
+    document.getElementById("createError").textContent = "Error: " + e.message;
+  }
+};
+
+// ─── Join Room ──────────────────────────────────────────────────────
+window.joinRoom = async function() {
+  myName = document.getElementById("nickname").value.trim();
+  if (!myName) { window.warnNickname(); document.getElementById("nickname").focus(); return; }
+  const code = document.getElementById("joinCode").value.trim().toUpperCase();
+  if (!code) { document.getElementById("joinError").textContent = "Please enter the room code."; return; }
+  document.getElementById("joinError").textContent = "";
+
+  const joinBtn = document.getElementById("joinBtn");
+  joinBtn.disabled = true; joinBtn.textContent = "Joining...";
+
+  try {
+    roomCode = code;
+    ({ key: encKey, path: currentRoomPath } = await deriveFromSecret("code:" + cleanCode(code)));
+    const roomSnap = await db.ref(currentRoomPath).get();
+    if (!roomSnap.exists()) {
+      joinBtn.disabled = false; joinBtn.textContent = "Join room";
+      document.getElementById("joinError").textContent = "Room not found. Check the code.";
+      return;
+    }
+
+    // Cap at 2 users (excluding our own entry from a refresh)
+    const presenceSnap = await db.ref(currentRoomPath + "/presence").get();
+    if (presenceSnap.exists() && Object.keys(presenceSnap.val()).filter(k => k !== myId).length >= 2) {
+      joinBtn.disabled = false; joinBtn.textContent = "Join room";
+      document.getElementById("joinError").textContent = "Room is full (max 2 people).";
+      return;
+    }
+
+    saveSession("code:" + cleanCode(code), code);
+    document.getElementById("nickname").disabled = true;
+    document.getElementById("nickname").style.opacity = "0.6";
+    enterChat();
+    startAloneCheck();
+    await startListening();
+  } catch (e) {
+    joinBtn.disabled = false; joinBtn.textContent = "Join room";
+    document.getElementById("joinError").textContent = "Error: " + e.message;
+  }
+};
+
+// ─── Send Message ───────────────────────────────────────────────────
+let typingTimer = null;
+window.signalTyping = function() {
+  if (!currentRoomPath) return;
+  db.ref(currentRoomPath + "/typing/" + myId).set({ name: myName, ts: firebase.database.ServerValue.TIMESTAMP });
+  if (typingTimer) clearTimeout(typingTimer);
+  typingTimer = setTimeout(stopTyping, 2500);
+};
+function stopTyping() {
+  if (currentRoomPath) db.ref(currentRoomPath + "/typing/" + myId).remove();
+}
+
+window.sendMessage = async function() {
+  const input = document.getElementById("msgInput");
+  const text = input.value.trim();
+  if (!text) return;
+  stopTyping();
+  try {
+    const encrypted = await encrypt(text);
+    await db.ref(currentRoomPath + "/messages").push({ sender: myId, data: encrypted, ts: firebase.database.ServerValue.TIMESTAMP });
+    addMsg(text, "sent");
+    input.value = "";
+  } catch (e) { addMsg("⚠️ Failed to send: " + e.message, "system"); }
+};
+
+window.copyCode = function(e) { navigator.clipboard.writeText(roomCode).then(() => { e.target.textContent = "✅ Copied!"; setTimeout(() => e.target.textContent = "📋 Copy Code", 2000); }); };
+window.copyLink = function(e) { const link = document.getElementById("linkDisplay").textContent; navigator.clipboard.writeText(link).then(() => { e.target.textContent = "✅ Copied!"; setTimeout(() => e.target.textContent = "🔗 Copy Link", 2000); }); };
+
+// Connection activity popover
+let activityEntries = [];
+
+window.toggleActivity = function() {
+  const pop = document.getElementById("activityPopover");
+  pop.classList.toggle("show");
+};
+
+// Close popover when clicking outside
+document.addEventListener("click", function(e) {
+  if (!e.target.closest(".status-chip")) {
+    const pop = document.getElementById("activityPopover");
+    if (pop) pop.classList.remove("show");
+  }
+});
+
+function setStatus(lines) {
+  const el = document.getElementById("activityStatus");
+  if (!el) return;
+  el.innerHTML = lines.map(function(l) { return '<div style="color:' + (l.muted ? 'var(--muted)' : 'var(--ink)') + '">' + l.text + '</div>'; }).join("");
+}
+
+function logActivity(text, isActive) {
+  activityEntries.push({ text: text, active: isActive || false, time: new Date() });
+  renderActivity();
+}
+
+function renderActivity() {
+  const log = document.getElementById("activityLog");
+  if (!log) return;
+  log.innerHTML = activityEntries.map(function(entry) {
+    const timeStr = entry.time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return '<li class="' + (entry.active ? "active" : "") + '">' + entry.text + ' <span style="color:var(--muted);font-size:10px;margin-left:auto">' + timeStr + '</span></li>';
+  }).join("");
+}
+
+window.toggleSettings = function() {
+  const pop = document.getElementById("settingsPopover");
+  pop.classList.toggle("show");
+};
+
+// Close settings when clicking outside
+document.addEventListener("click", function(e) {
+  if (!e.target.closest(".wordmark")) {
+    const pop = document.getElementById("settingsPopover");
+    if (pop) pop.classList.remove("show");
+  }
+});
+
+function flashDot() {
+  var dot = document.getElementById("statusDot");
+  dot.classList.add("flash");
+  setTimeout(function() { dot.classList.remove("flash"); }, 600);
+}
+
+// Alone indicator for Secret Word rooms
+let aloneTimer = null;
+function startAloneCheck() {
+  // Status bar already shows "Alone"
+  aloneTimer = setTimeout(function() {
+    addMsg("Still alone. Double-check your word matches exactly.", "status");
+  }, 60000);
+}
+
+// Clear chat: empties the message view on both sides and purges the relay
+window.clearChat = function() {
+  document.getElementById("chatArea").innerHTML = "";
+  document.getElementById("typingRow").style.display = "none";
+  if (currentRoomPath) { db.ref(currentRoomPath + "/messages").remove(); }
+  document.getElementById("settingsPopover").classList.remove("show");
+  addMsg("Chat cleared", "system");
+};
+
+// Leave to lobby with confirmation
+window.goToLobby = function() {
+  leaving = true;
+  clearSession();
+  if (roomCode) {
+    if (partnerOnline) { db.ref(currentRoomPath + "/presence/" + myId).remove(); }
+    else { db.ref(currentRoomPath).remove(); }
+  }
+  location.reload();
+};
+
+// Emoji Picker
+var EMOJI_SETS = {
+  "😀": ["😀","😂","😅","😆","😉","😊","😍","😘","😜","😎","🤔","🤗","🙄","😒","😤","😭","😱","😡","🥱","🥰","🥳"],
+  "👍": ["👍","👎","👌","✌","🤞","👋","🙏","💪","👀","💊","💀","💯","🔥","❤","💔","💥","⭐","🎉","🎈","🎁","🏆"],
+  "🐶": ["🐶","🐱","🐯","🦊","🐻","🐭","🐰","🦄","🐍","🐙","🐝","🦕","🌳","🌹","🌱","🌏","☀","🌙","⚡","❄","🌈"],
+  "🍔": ["🍔","🍕","🌮","🍣","🍰","🍦","🍪","☕","🍺","🍷","🥂","🥛","🍓","🍎","🍌","🥑","🍆","🌭","🧁","🍭","🎂"]
+};
+
+function buildEmojiPicker() {
+  var picker = document.getElementById("emojiPicker");
+  var tabs = document.createElement("div");
+  tabs.className = "emoji-tabs";
+  var grid = document.createElement("div");
+  grid.className = "emoji-grid";
+  grid.id = "emojiGrid";
+  var categories = Object.keys(EMOJI_SETS);
+  categories.forEach(function(cat, i) {
+    var btn = document.createElement("button");
+    btn.textContent = cat;
+    if (i === 0) btn.classList.add("active");
+    btn.onclick = function(e) {
+      e.stopPropagation();
+      tabs.querySelectorAll("button").forEach(function(b){b.classList.remove("active")});
+      btn.classList.add("active");
+      renderEmojis(cat);
+    };
+    tabs.appendChild(btn);
+  });
+  picker.appendChild(tabs);
+  picker.appendChild(grid);
+  renderEmojis(categories[0]);
+}
+
+function renderEmojis(cat) {
+  var grid = document.getElementById("emojiGrid");
+  grid.innerHTML = "";
+  EMOJI_SETS[cat].forEach(function(em) {
+    var btn = document.createElement("button");
+    btn.textContent = em;
+    btn.onclick = function(e) {
+      e.stopPropagation();
+      document.getElementById("msgInput").value += em;
+      document.getElementById("msgInput").focus();
+    };
+    grid.appendChild(btn);
+  });
+}
+
+window.toggleEmoji = function(e) {
+  e.stopPropagation();
+  var picker = document.getElementById("emojiPicker");
+  picker.classList.toggle("show");
+};
+
+document.addEventListener("click", function(e) {
+  if (!e.target.closest(".emoji-picker") && !e.target.closest(".emoji-btn")) {
+    var picker = document.getElementById("emojiPicker");
+    if (picker) picker.classList.remove("show");
+  }
+});
+
+buildEmojiPicker();
+
+// Esc key triggers panic
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape" && roomCode && document.getElementById("chatContainer").style.display !== "none") {
+    panicDelete();
+  }
+});
+
+// Easter egg: tap the copyright line and it briefly reveals the parent studio
+const PARENT = "Intum Labs";
+let parentTimer = null;
+window.revealParent = function() {
+  const el = document.getElementById("copyLine");
+  if (!el || parentTimer) return;
+  const original = el.innerHTML;
+  el.style.opacity = "0";
+  setTimeout(function() {
+    el.innerHTML = "&copy; 2026 sockets &mdash; an " + PARENT + " project";
+    el.style.opacity = ".7";
+  }, 300);
+  parentTimer = setTimeout(function() {
+    el.style.opacity = "0";
+    setTimeout(function() { el.innerHTML = original; el.style.opacity = ".7"; parentTimer = null; }, 300);
+  }, 2600);
+};
+
+window.onbeforeunload = () => { leaving = true; if (roomCode) { db.ref(currentRoomPath + "/presence/" + myId).remove(); } };
+
+})();
+</script>
+</body>
+</html>

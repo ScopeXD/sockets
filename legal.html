@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>sockets — privacy &amp; terms</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#f5f5f3;--surface:#fff;--ink:#1c1f23;--muted:#9aa0a6;--accent:#f5853f;--field:#efefec}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding:24px 16px 60px}
+.card{max-width:680px;margin:0 auto;background:var(--surface);border-radius:28px;box-shadow:0 8px 28px rgba(28,31,35,.08);padding:40px 32px}
+.wordmark{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:lowercase}
+.wordmark::after{content:"";display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;margin-left:4px;vertical-align:middle}
+h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:20px 0 6px}
+h2{font-size:15px;font-weight:700;margin:28px 0 8px}
+p,li{font-size:14px;line-height:1.7;color:#3a3f45}
+ul{margin:8px 0 8px 20px}
+.updated{font-size:12px;color:var(--muted);margin-bottom:8px}
+a{color:var(--accent);text-decoration:none;font-weight:600}
+.back{display:inline-block;margin-bottom:16px;font-size:13px}
+.note{background:var(--field);border-radius:16px;padding:14px 18px;font-size:13px;line-height:1.6;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="card">
+<a class="back" href="index.html">&larr; back to sockets</a>
+<div class="wordmark">sockets</div>
+<h1>Privacy Policy &amp; Terms of Use</h1>
+<p class="updated">Last updated: 28 July 2026</p>
+
+<h2>What sockets is</h2>
+<p>sockets is a free, disposable chat for two people. There are no accounts, no sign-up, and no message history. Rooms exist only while at least one person is in them; when the last person leaves, the room and everything in it is deleted.</p>
+
+<h2>Data we process</h2>
+<p>sockets is built to hold as little as possible. While a chat is active, the following passes through our infrastructure:</p>
+<ul>
+<li><strong>Message content</strong> — encrypted in your browser (AES-GCM) before it is sent. The server only ever stores ciphertext, and each message is deleted from the server within seconds of being delivered.</li>
+<li><strong>Nickname</strong> — whatever name you type, visible only to your chat partner, deleted when the room dissolves.</li>
+<li><strong>Presence and room state</strong> — whether someone is in a room, an auto-delete setting, timestamps. Deleted when the room dissolves.</li>
+<li><strong>Connection metadata</strong> — like every internet service, our infrastructure providers see your IP address and connection times while you are connected.</li>
+</ul>
+<p>Your secret word or room code is never sent to any server. It stays in your browser, where it is used to derive the encryption key. A session marker is kept in your browser tab only (sessionStorage) so a page refresh doesn't disconnect you; it is erased when the tab closes.</p>
+
+<h2>Who processes it</h2>
+<p>We use Google Firebase (realtime infrastructure) and Vercel (page hosting) as processors. Both operate under their own GDPR-compliant terms, including standard safeguards for any EU–US data transfers. We add no analytics, no advertising, no tracking cookies, and we do not sell or share any data.</p>
+
+<h2>Retention</h2>
+<p>Messages: seconds (deleted after delivery). Rooms, nicknames, presence, settings: until the last person leaves, then deleted. We keep no logs of who talked to whom or what was said. Infrastructure providers retain standard short-lived connection logs under their own policies.</p>
+
+<h2>Your rights</h2>
+<p>Under the GDPR you have rights of access, rectification, erasure, and complaint (in Ireland, to the Data Protection Commission). In practice, sockets holds nothing about you once your room dissolves, so there is usually nothing to access or erase. For any privacy question, contact us at the address below.</p>
+
+<h2>Terms of use</h2>
+<ul>
+<li>You must be 16 or older to use sockets.</li>
+<li>You are solely responsible for what you send. Do not use sockets for anything illegal, including harassment, threats, exploitation, or the exchange of unlawful material.</li>
+<li>Messages are encrypted end to end in your browser; we cannot read them, and therefore cannot moderate content. If you become aware of illegal use of sockets, report it to the contact address below and we will act on it, including cooperating with lawful requests from authorities.</li>
+<li>The panic screen is a privacy convenience for shared or public spaces. It is not, and must not be used as, a tool to obstruct any lawful process.</li>
+<li>sockets is provided free, "as is", without warranty of any kind. To the maximum extent permitted by law, we accept no liability for any loss arising from its use, including lost messages or unavailability. Do not rely on sockets for emergencies or critical communication.</li>
+<li>We may change or discontinue sockets at any time.</li>
+<li>These terms are governed by the laws of Ireland.</li>
+</ul>
+
+<div class="note"><strong>Honest limits.</strong> sockets's protection depends on the strength of your secret word (longer and stranger is safer), and on the code this site serves to your browser. Read more on the <a href="security.html">how it works page</a>.</div>
+
+<h2>Contact</h2>
+<p>sockets is an Intum Labs project. Questions, privacy requests, or abuse reports: <strong>contact.sockets@gmail.com</strong></p>
+</div>
+</body>
+</html>
