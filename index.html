@@ -212,6 +212,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 <div class="container" id="chatContainer" style="display:none">
 <div class="header-bar">
 <div class="wordmark" onclick="toggleSettings()" style="cursor:pointer;position:relative">sockets<div class="settings-popover" id="settingsPopover" onclick="event.stopPropagation()"><div class="settings-item" style="align-items:center;gap:7px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--field)"><span style="width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0"></span><span style="font-size:11px;color:var(--muted);font-weight:600">You are</span><span id="myNameLabel" style="font-size:12px;color:var(--ink);font-weight:700;margin-left:auto">—</span></div><div class="settings-item"><label class="toggle"><input type="checkbox" id="autoDeleteToggle" onchange="toggleAutoDelete()"><span class="slider"></span></label><span style="font-size:12px;color:var(--ink);font-weight:600">30 sec auto delete</span></div><div class="settings-item" style="margin-top:14px;flex-direction:column;align-items:flex-start;gap:8px"><span style="font-size:11px;color:var(--muted);font-weight:600">Theme</span><div id="themeSwatches" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+<div class="settings-item" style="margin-top:14px"><label class="toggle"><input type="checkbox" id="clearOnPanicToggle" checked onchange="toggleClearOnPanic()"><span class="slider"></span></label><span style="font-size:12px;color:var(--ink);font-weight:600">Clear chat on panic</span></div>
 <div class="settings-item" style="margin-top:14px"><button onclick="event.stopPropagation(); clearChat()" style="width:100%;background:var(--field);border:none;border-radius:12px;padding:10px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;font-family:inherit">Clear chat</button></div>
 <div class="settings-item" style="margin-top:8px"><button onclick="event.stopPropagation(); goToLobby()" style="width:100%;background:var(--field);border:none;border-radius:12px;padding:10px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;font-family:inherit">Leave to lobby</button></div></div></div>
 <div class="status-chip" onclick="toggleActivity()"><span class="status-dot" id="statusDot"></span><span id="statusText">Alone</span><div class="activity-popover" id="activityPopover"><h4>Log</h4><ul class="activity-log" id="activityLog"></ul><h4 style="margin-top:12px">Status</h4><div id="activityStatus" style="font-size:12px;color:var(--ink);line-height:1.8"></div></div></div>
@@ -477,22 +478,31 @@ window.toggleAutoDelete = function() {
 // ─── Panic Delete (synced — shows fake offline page on BOTH sides) ──
 let panicStash = "";
 let leaving = false;
-window.panicDelete = function() {
-  if (roomCode) {
-    db.ref(currentRoomPath + "/panic").set({ triggered: true, by: myId, name: myName, ts: Date.now() });
-    db.ref(currentRoomPath + "/messages").remove();
-    logActivity("You panicked", false);
-  }
-  showOfflinePage();
+let clearOnPanic = true;
+window.toggleClearOnPanic = function() {
+  clearOnPanic = document.getElementById("clearOnPanicToggle").checked;
 };
 
-function showOfflinePage() {
+window.panicDelete = function() {
+  if (roomCode) {
+    // include our clear preference; safest-wins is resolved on the receiving side
+    db.ref(currentRoomPath + "/panic").set({ triggered: true, by: myId, name: myName, clear: clearOnPanic, ts: Date.now() });
+    if (clearOnPanic) db.ref(currentRoomPath + "/messages").remove();
+    logActivity("You panicked", false);
+  }
+  showOfflinePage(clearOnPanic);
+};
+
+function showOfflinePage(shouldClear) {
+  if (shouldClear === undefined) shouldClear = true;
   if (sessionSecret) { panicStash = sessionSecret; clearSession(); }
   deleteTimers.forEach(t => clearTimeout(t));
   deleteTimers = [];
-  // Clear chat messages from DOM
-  const msgs = chatArea.querySelectorAll(".msg:not(.system)");
-  msgs.forEach(m => m.remove());
+  // Only wipe the chat DOM if clearing is in effect (either side chose to clear)
+  if (shouldClear) {
+    const msgs = chatArea.querySelectorAll(".msg:not(.system)");
+    msgs.forEach(m => m.remove());
+  }
   // Show panic overlay (no DOM destruction)
   let overlay = document.getElementById("panicOverlay");
   if (!overlay) {
@@ -663,8 +673,13 @@ async function startListening() {
   db.ref(currentRoomPath + "/panic").on("value", (snapshot) => {
     const val = snapshot.val();
     if (val && val.triggered) {
-      if (val.by && val.by !== myId) logActivity((val.name || "Someone") + " panicked", false);
-      showOfflinePage();
+      if (val.by && val.by !== myId) {
+        logActivity((val.name || "Someone") + " panicked", false);
+        // Safest-wins: clear if the panicker chose to clear OR we have clear-on-panic on
+        const shouldClear = (val.clear !== false) || clearOnPanic;
+        if (shouldClear && currentRoomPath) db.ref(currentRoomPath + "/messages").remove();
+        showOfflinePage(shouldClear);
+      }
     }
   });
 }
