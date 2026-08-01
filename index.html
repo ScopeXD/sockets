@@ -578,6 +578,11 @@ async function startListening() {
   const myPresence = presenceRef.child(myId);
   myPresence.set({ name: myName, online: true, ts: Date.now() });
   myPresence.onDisconnect().remove();
+  // Heartbeat: keep my timestamp fresh so the partner can detect if I vanish without cleanup
+  if (window._heartbeat) clearInterval(window._heartbeat);
+  window._heartbeat = setInterval(function(){
+    if (!leaving && currentRoomPath) myPresence.child("ts").set(Date.now());
+  }, 15000);
   // Self-heal: if our presence entry is deleted while we're still connected
   // (e.g. a late onDisconnect from the connection before a refresh), re-assert it
   myPresence.on("value", function(snap) {
@@ -593,6 +598,22 @@ async function startListening() {
   db.ref(roomPathStr).onDisconnect().remove();
   db.ref(roomPathStr + "/settings").onDisconnect().remove();
   db.ref(roomPathStr + "/panic").onDisconnect().remove();
+
+  // If a partner's heartbeat goes stale (>40s), their tab likely closed without cleanup — prune them
+  if (window._staleCheck) clearInterval(window._staleCheck);
+  window._staleCheck = setInterval(function(){
+    if (!currentRoomPath) return;
+    presenceRef.get().then(function(snap){
+      if (!snap.exists()) return;
+      const now = Date.now();
+      snap.forEach(function(c){
+        const v = c.val();
+        if (c.key !== myId && v && v.ts && now - v.ts > 40000) {
+          presenceRef.child(c.key).remove(); // triggers child_removed -> "Alone"
+        }
+      });
+    }).catch(function(){});
+  }, 20000);
 
   presenceRef.on("child_added", (snapshot) => {
     const data = snapshot.val();
@@ -959,7 +980,22 @@ window.revealParent = function() {
   }, 2600);
 };
 
-window.onbeforeunload = () => { leaving = true; if (roomCode) { db.ref(currentRoomPath + "/presence/" + myId).remove(); } };
+function cleanupPresence() {
+  if (!roomCode || !currentRoomPath) return;
+  if (partnerOnline) { db.ref(currentRoomPath + "/presence/" + myId).remove(); }
+  else { db.ref(currentRoomPath).remove(); }
+}
+window.onbeforeunload = () => { leaving = true; cleanupPresence(); };
+// pagehide fires reliably on tab close AND mobile app-switch/close, where onbeforeunload often doesn't
+window.addEventListener("pagehide", () => { leaving = true; cleanupPresence(); });
+// On return from background, refresh presence so a live user isn't pruned by the partner's stale-check.
+// While hidden, the heartbeat naturally lapses; if the tab was truly closed, the partner prunes us after 40s.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && currentRoomPath && !leaving) {
+    db.ref(currentRoomPath + "/presence/" + myId).set({ name: myName, online: true, ts: Date.now() });
+    db.ref(currentRoomPath + "/presence/" + myId).onDisconnect().remove();
+  }
+});
 
 })();
 </script>
