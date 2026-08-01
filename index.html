@@ -27,7 +27,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 .activity-popover{display:none;opacity:0;transition:opacity .2s ease;position:absolute;top:calc(100% + 8px);right:0;background:var(--surface);border-radius:16px;box-shadow:0 8px 28px rgba(28,31,35,.12);padding:16px;width:220px;z-index:50}
 .activity-popover.show{display:block;opacity:1}
 .activity-popover h4{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:10px}
-.activity-log{list-style:none;font-size:12px;color:var(--ink);line-height:1.8}
+.activity-log{list-style:none;font-size:12px;color:var(--ink);line-height:1.8;max-height:180px;overflow-y:auto}
 .activity-log li{display:flex;align-items:center;gap:6px}
 .activity-log li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--muted);flex-shrink:0}
 .activity-log li.active::before{background:var(--green)}
@@ -46,7 +46,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 /* Chat area */
 .chat-area{flex:1;overflow-y:auto;padding:8px 4px;display:flex;flex-direction:column;gap:4px}
 .msg{max-width:78%;padding:8px 12px;font-size:13px;line-height:1.45;animation:fadeIn .25s ease;word-wrap:break-word}
-.msg.sent{align-self:flex-end;background:var(--ink);color:#fff;border-radius:14px 14px 4px 14px}
+.msg.sent{align-self:flex-end;background:var(--ink);color:var(--surface);border-radius:14px 14px 4px 14px}
 .msg.received{align-self:flex-start;background:var(--surface);box-shadow:0 2px 10px rgba(28,31,35,.06);border-radius:14px 14px 14px 4px}
 .msg .time{font-size:10px;opacity:0;margin-top:2px;display:block;font-family:'IBM Plex Mono',monospace;transition:opacity .2s;height:0;overflow:hidden}
 .msg:hover .time{opacity:.5;height:auto}
@@ -54,7 +54,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 
 /* Input bar */
 .input-bar{background:var(--surface);border-radius:999px;box-shadow:0 8px 28px rgba(28,31,35,.08);padding:6px 6px 6px 20px;display:flex;align-items:center;gap:8px}
-.input-bar input{flex:1;background:transparent;border:none;color:var(--ink);font-size:14px;font-family:'Plus Jakarta Sans',sans-serif;outline:none}
+.input-bar input{flex:1;background:transparent;border:none;color:var(--ink);font-size:16px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;caret-color:var(--accent);line-height:1.6;padding:4px 0}
 .input-bar input::placeholder{color:var(--muted)}
 .send-btn{width:42px;height:42px;border-radius:50%;background:var(--ink);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s}
 .send-btn:active{transform:scale(.985)}
@@ -71,13 +71,18 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 .toggle input:checked+.slider:before{transform:translateX(14px);background:#fff}
 .panic-chip{margin-left:auto;background:var(--surface);border:none;border-radius:999px;padding:8px 18px;font-size:12px;font-weight:700;color:var(--danger);cursor:pointer;box-shadow:0 2px 10px rgba(28,31,35,.06);transition:transform .15s}
 .panic-chip:active{transform:scale(.985)}
+.swatch{transition:transform .15s, border-color .2s}
+.swatch:active{transform:scale(.9)}
+.swatch.on{border-color:var(--ink)}
+@media (max-width:480px){.store-notice{font-size:10px}}
+@media (max-width:380px){.store-notice{display:none}}
 
 /* Login screen */
 .login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;transition:opacity .3s ease}
 .login-card{background:var(--surface);border-radius:28px;box-shadow:0 8px 28px rgba(28,31,35,.08);padding:40px 32px;width:100%;max-width:400px;text-align:center}
 .login-card h2{font-size:24px;font-weight:700;letter-spacing:-0.02em;line-height:1.3;margin-bottom:6px}
 .login-card .subtitle{color:var(--muted);font-size:13px;margin-bottom:28px;line-height:1.55}
-.login-card input{width:100%;background:var(--field);border:none;border-radius:16px;padding:14px 18px;color:var(--ink);font-size:14px;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:12px;outline:none;text-align:center;transition:all .2s}
+.login-card input{width:100%;background:var(--field);border:none;border-radius:16px;padding:14px 18px;color:var(--ink);font-size:16px;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:12px;outline:none;text-align:center;transition:all .2s}
 .login-card input:focus{background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
 .login-card input::placeholder{color:var(--muted)}
 
@@ -150,28 +155,28 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 
 <p class="subtitle">No login. No sign up. Instant chat.</p>
 
+<div id="nickWarn" style="color:var(--danger);font-size:12px;font-weight:600;text-align:center;margin-bottom:6px;min-height:16px;transition:opacity .2s"></div>
 <input type="text" id="nickname" placeholder="Nickname" maxlength="20" autofocus style="text-align:left">
-<div id="nickWarn" style="color:var(--danger);font-size:12px;font-weight:600;text-align:center;margin-top:6px;min-height:16px;transition:opacity .2s"></div>
 
 <div class="tabs">
+<button class="tab tab-word active" data-tab="password" onclick="switchTab('password')">Secret Word</button>
 <div class="tab-group">
-<button class="tab active" data-tab="random" onclick="switchTab('random')">Create</button>
+<button class="tab" data-tab="random" onclick="switchTab('random')">Create</button>
 <button class="tab" data-tab="join" onclick="switchTab('join')">Join</button>
 </div>
-<button class="tab tab-word" data-tab="password" onclick="switchTab('password')">Secret Word</button>
 </div>
 
 <div class="panelStack">
 <!-- PASSWORD TAB -->
-<div id="passwordTab" class="off">
+<div id="passwordTab">
 <p class="subtitle" style="margin-bottom:16px">Both pick an exact same word to connect. <span style="position:relative;display:inline-flex;align-items:center"><span class="info-dot" style="width:14px;height:14px;border-radius:50%;background:var(--field);display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--muted);cursor:help;border:1px solid var(--muted)">i</span><span class="info-tip" style="display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:11px;font-weight:400;padding:8px 12px;border-radius:10px;white-space:normal;width:240px;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.15);line-height:1.5">Pick any single word, 3+ characters, no spaces — longer and stranger is much safer, since anyone who guesses your word can join. Both people must type it exactly the same, and it's case-sensitive. The word becomes your room key and encrypts your messages. Use the same word anytime to reconnect.</span></span></p>
-<input type="text" id="passwordInput" placeholder="Secret word, no spaces" maxlength="64">
+<input type="text" id="passwordInput" placeholder="Type the same word as your friend" maxlength="64">
 <button class="btn-primary" onclick="joinWithPassword()">Enter room</button>
 <div class="error-text" id="passwordError"></div>
 </div>
 
 <!-- RANDOM TAB -->
-<div id="randomTab">
+<div id="randomTab" class="off">
 <p class="subtitle" style="margin-bottom:16px">Generate a room code</p>
 <div id="codeWrap" class="hidden" style="position:relative;margin-bottom:12px"><div id="codePreview" style="width:100%;background:var(--field);border:none;border-radius:16px;padding:14px 18px;font-family:'IBM Plex Mono',monospace;font-size:15px;text-align:center;color:var(--ink);letter-spacing:1px"></div><button id="regenBtn" onclick="createRoom()" class="hidden" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:4px" title="Regenerate"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg></button></div>
 <button class="btn-primary" id="createBtn" onclick="createRoom()">Generate</button>
@@ -202,19 +207,20 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 
 <div class="container" id="chatContainer" style="display:none">
 <div class="header-bar">
-<div class="wordmark" onclick="toggleSettings()" style="cursor:pointer;position:relative">sockets<div class="settings-popover" id="settingsPopover" onclick="event.stopPropagation()"><div class="settings-item"><label class="toggle"><input type="checkbox" id="autoDeleteToggle" onchange="toggleAutoDelete()"><span class="slider"></span></label><span style="font-size:12px;color:var(--ink);font-weight:600">30 sec auto delete</span></div><div class="settings-item" style="margin-top:12px"><button onclick="event.stopPropagation(); clearChat()" style="width:100%;background:var(--field);border:none;border-radius:12px;padding:10px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;font-family:inherit">Clear chat</button></div>
+<div class="wordmark" onclick="toggleSettings()" style="cursor:pointer;position:relative">sockets<div class="settings-popover" id="settingsPopover" onclick="event.stopPropagation()"><div class="settings-item" style="align-items:center;gap:7px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--field)"><span style="width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0"></span><span style="font-size:11px;color:var(--muted);font-weight:600">You are</span><span id="myNameLabel" style="font-size:12px;color:var(--ink);font-weight:700;margin-left:auto">—</span></div><div class="settings-item"><label class="toggle"><input type="checkbox" id="autoDeleteToggle" onchange="toggleAutoDelete()"><span class="slider"></span></label><span style="font-size:12px;color:var(--ink);font-weight:600">30 sec auto delete</span></div><div class="settings-item" style="margin-top:14px;flex-direction:column;align-items:flex-start;gap:8px"><span style="font-size:11px;color:var(--muted);font-weight:600">Theme</span><div id="themeSwatches" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+<div class="settings-item" style="margin-top:14px"><button onclick="event.stopPropagation(); clearChat()" style="width:100%;background:var(--field);border:none;border-radius:12px;padding:10px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;font-family:inherit">Clear chat</button></div>
 <div class="settings-item" style="margin-top:8px"><button onclick="event.stopPropagation(); goToLobby()" style="width:100%;background:var(--field);border:none;border-radius:12px;padding:10px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;font-family:inherit">Leave to lobby</button></div></div></div>
 <div class="status-chip" onclick="toggleActivity()"><span class="status-dot" id="statusDot"></span><span id="statusText">Alone</span><div class="activity-popover" id="activityPopover"><h4>Log</h4><ul class="activity-log" id="activityLog"></ul><h4 style="margin-top:12px">Status</h4><div id="activityStatus" style="font-size:12px;color:var(--ink);line-height:1.8"></div></div></div>
 </div>
-<div style="position:relative;padding:6px 12px;text-align:center"><span style="font-size:11px;color:var(--muted);font-weight:500">Nothing is stored. Close the tab and it disappears.</span><button class="panic-chip" onclick="panicDelete()" title="Press Esc" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)">PANIC</button></div>
+<div style="position:relative;padding:6px 12px;min-height:34px;display:flex;align-items:center;justify-content:center"><span class="store-notice" style="font-size:11px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 90px)">Nothing is stored. Close the tab and it disappears.</span><button class="panic-chip" onclick="panicDelete()" title="Press Esc" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)">PANIC</button></div>
 <div class="chat-area" id="chatArea">
 </div>
 <div id="typingRow" style="height:20px;padding:0 20px 2px;display:none"><span id="typingText" style="font-size:11px;color:var(--muted);font-weight:500;display:inline-flex;align-items:center;gap:5px"></span></div>
 <div class="input-bar">
-<input type="text" id="msgInput" placeholder="Message..." oninput="signalTyping()" onkeydown="if(event.key==='Enter')sendMessage()">
+<input type="text" id="msgInput" placeholder="Message..." onfocus="signalTyping()" oninput="signalTyping()" onblur="stopTyping()" onkeydown="if(event.key==='Enter')sendMessage()">
 <div style="position:relative"><button class="emoji-btn" onclick="toggleEmoji(event)">☺</button><div class="emoji-picker" id="emojiPicker"></div></div>
 <button class="send-btn" id="sendBtn" onclick="sendMessage()">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--surface)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
 </button>
 </div>
 </div>
@@ -261,6 +267,39 @@ let autoDeleteOn = false;
 let deleteTimers = [];
 let chatArea = document.getElementById("chatArea");
 
+// ===== Chat themes (transient — resets each visit, nothing persisted) =====
+const THEMES = {
+  daylight: { label: "Daylight", vars: { "--bg":"#f5f5f3","--surface":"#ffffff","--field":"#efefec","--ink":"#1c1f23","--muted":"#9aa0a6","--accent":"#f5853f","--green":"#3aa26b","--danger":"#c94f38" } },
+  ocean:    { label: "Ocean",    vars: { "--bg":"#eef3f6","--surface":"#ffffff","--field":"#e0e9ef","--ink":"#14303f","--muted":"#7a94a3","--accent":"#2f8fa8","--green":"#3aa26b","--danger":"#c94f38" } },
+  rose:     { label: "Rose",     vars: { "--bg":"#f7f0f0","--surface":"#ffffff","--field":"#f0e4e5","--ink":"#2e1f22","--muted":"#a68f92","--accent":"#c65b6e","--green":"#3aa26b","--danger":"#b3452f" } },
+  forest:   { label: "Forest",   vars: { "--bg":"#eef2ec","--surface":"#ffffff","--field":"#e2e9de","--ink":"#1e2a1f","--muted":"#8a9a86","--accent":"#5a8f4f","--green":"#3aa26b","--danger":"#c94f38" } },
+  midnight: { label: "Midnight", vars: { "--bg":"#14161a","--surface":"#1e2127","--field":"#2a2e35","--ink":"#e8eaed","--muted":"#7d8590","--accent":"#f5853f","--green":"#4cc38a","--danger":"#e5674f" } }
+};
+function applyTheme(name) {
+  const t = THEMES[name]; if (!t) return;
+  const root = document.documentElement;
+  Object.entries(t.vars).forEach(([k,v]) => root.style.setProperty(k, v));
+  // update the browser chrome color to match
+  let meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) { meta = document.createElement("meta"); meta.name = "theme-color"; document.head.appendChild(meta); }
+  meta.content = t.vars["--bg"];
+  document.querySelectorAll("#themeSwatches .swatch").forEach(s => s.classList.toggle("on", s.dataset.theme === name));
+}
+function buildSwatches() {
+  const wrap = document.getElementById("themeSwatches"); if (!wrap) return;
+  wrap.innerHTML = "";
+  Object.entries(THEMES).forEach(([name, t]) => {
+    const b = document.createElement("button");
+    b.className = "swatch" + (name === "daylight" ? " on" : "");
+    b.dataset.theme = name;
+    b.title = t.label;
+    b.style.cssText = "width:26px;height:26px;border-radius:50%;border:2px solid var(--field);cursor:pointer;padding:0;position:relative;background:" + t.vars["--surface"];
+    b.innerHTML = '<span style="position:absolute;inset:5px;border-radius:50%;background:' + t.vars["--accent"] + '"></span>';
+    b.onclick = function(e){ e.stopPropagation(); applyTheme(name); };
+    wrap.appendChild(b);
+  });
+}
+
 const _sess = loadSession();
 myId = (_sess && _sess.id) ? _sess.id : "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -278,23 +317,13 @@ window.warnNickname = function(){
 };
 
 window.onload = () => {
+  buildSwatches();
   const sess = loadSession();
   if (sess && sess.s) { autoReconnect(sess); return; }
   const nick = document.getElementById("nickname");
   nick.focus();
-  // Any interaction in the lobby without a nickname nudges the user to enter one
-  const nudge = (e) => {
-    if (nick.value.trim() || (e && e.target === nick) || nick.disabled) return;
-    window.warnNickname();
-    nick.focus();
-  };
-  document.getElementById("loginScreen").addEventListener("click", nudge);
-  // Typing into any other field or pressing a key without a nickname also nudges
-  document.getElementById("loginScreen").addEventListener("keydown", (e) => {
-    if (e.target === nick || nick.disabled || nick.value.trim()) return;
-    e.preventDefault();
-    nudge(e);
-  });
+  // Warning only fires on an actual connect attempt (generate / join / secret word),
+  // handled inside those functions. Typing a nickname clears any existing warning.
   nick.addEventListener("input", () => {
     if (nick.value.trim()) { nick.classList.remove("shake"); document.getElementById("nickWarn").textContent = ""; }
   });
@@ -422,6 +451,7 @@ window.enterChat = function() {
   document.getElementById("loginScreen").style.opacity = "0";
   setTimeout(function() { document.getElementById("loginScreen").style.display = "none"; }, 300);
   logActivity("You joined", true);
+  const nl = document.getElementById("myNameLabel"); if (nl) nl.textContent = myName || "—";
   setStatus([{text: "You are alone in the room", muted: false}]);
   document.getElementById("chatContainer").style.display = "flex";
   document.getElementById("msgInput").focus();
@@ -512,6 +542,7 @@ async function startListening() {
     }
     try {
       const text = await decrypt(msg.data);
+      const trow = document.getElementById("typingRow"); if (trow) trow.style.display = "none";
       addMsg(text, "received");
       // Delete message from Firebase after reading it
       snapshot.ref.remove();
@@ -531,8 +562,8 @@ async function startListening() {
       const now = Date.now();
       snap.forEach((c) => {
         const v = c.val();
-        // ignore self and stale entries (older than 5s)
-        if (c.key !== myId && v && (!v.ts || now - v.ts < 5000)) other = v.name || "Someone";
+        // ignore self and stale entries (older than 3s)
+        if (c.key !== myId && v && (!v.ts || now - v.ts < 3000)) other = v.name || "Someone";
       });
     }
     if (other) {
@@ -718,15 +749,26 @@ window.joinRoom = async function() {
 
 // ─── Send Message ───────────────────────────────────────────────────
 let typingTimer = null;
+let lastTypingWrite = 0;
+let typingActive = false;
 window.signalTyping = function() {
   if (!currentRoomPath) return;
-  db.ref(currentRoomPath + "/typing/" + myId).set({ name: myName, ts: firebase.database.ServerValue.TIMESTAMP });
+  const now = Date.now();
+  // Throttle: write at most once per second while actively typing (avoids write floods)
+  if (!typingActive || now - lastTypingWrite > 1000) {
+    lastTypingWrite = now;
+    typingActive = true;
+    db.ref(currentRoomPath + "/typing/" + myId).set({ name: myName, ts: now });
+  }
+  // Reset the idle timer; clears ~1.2s after the last keystroke
   if (typingTimer) clearTimeout(typingTimer);
-  typingTimer = setTimeout(stopTyping, 2500);
+  typingTimer = setTimeout(stopTyping, 1200);
 };
-function stopTyping() {
+window.stopTyping = function() {
+  if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
+  typingActive = false;
   if (currentRoomPath) db.ref(currentRoomPath + "/typing/" + myId).remove();
-}
+};
 
 window.sendMessage = async function() {
   const input = document.getElementById("msgInput");
@@ -768,6 +810,7 @@ function setStatus(lines) {
 
 function logActivity(text, isActive) {
   activityEntries.push({ text: text, active: isActive || false, time: new Date() });
+  if (activityEntries.length > 25) activityEntries = activityEntries.slice(-25);
   renderActivity();
 }
 
