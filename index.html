@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#f5f5f3;--surface:#ffffff;--field:#efefec;--ink:#1c1f23;--muted:#9aa0a6;--accent:#f5853f;--green:#3aa26b;--danger:#c94f38}
+:root{--bg:#f5f5f3;--surface:#ffffff;--field:#efefec;--ink:#1c1f23;--muted:#6b7178;--accent:#f5853f;--green:#3aa26b;--danger:#c94f38}
 body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
 .container{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:12px;gap:12px;animation:fadeIn .4s ease}
 
@@ -74,8 +74,8 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 .swatch{transition:transform .15s, border-color .2s}
 .swatch:active{transform:scale(.9)}
 .swatch.on{border-color:var(--ink)}
-@media (max-width:480px){.store-notice{font-size:10px}}
-@media (max-width:380px){.store-notice{display:none}}
+@media (max-width:520px){.store-notice{font-size:10px}}
+@media (max-width:440px){.store-notice{display:none}}
 
 /* Login screen */
 .login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;transition:opacity .3s ease}
@@ -84,7 +84,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 .login-card .subtitle{color:var(--muted);font-size:13px;margin-bottom:28px;line-height:1.55}
 .login-card input{width:100%;background:var(--field);border:none;border-radius:16px;padding:14px 18px;color:var(--ink);font-size:16px;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:12px;outline:none;text-align:center;transition:all .2s}
 .login-card input:focus{background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
-.login-card input::placeholder{color:var(--muted)}
+.login-card input::placeholder{color:var(--muted);font-size:12px}
 
 /* Buttons */
 .btn-primary{width:100%;padding:14px;background:var(--ink);border:none;border-radius:999px;color:#fff;font-size:14px;font-weight:600;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;margin-top:8px;transition:transform .15s}
@@ -97,8 +97,10 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 .tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--field);border-radius:999px;padding:4px}
 .tab{flex:1;padding:10px;cursor:pointer;font-size:12px;font-weight:600;background:transparent;border:none;color:var(--muted);border-radius:999px;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif}
 .tab.active{background:var(--surface);color:var(--ink);box-shadow:0 2px 10px rgba(28,31,35,.06)}
-.tab-group{display:flex;flex:2;border:1px solid rgba(245,133,63,.45);border-radius:999px}
-.tab-word{flex:1}
+.tab-group{display:flex;flex:1.4;border:1px solid rgba(245,133,63,.35);border-radius:999px;align-items:center}
+.tab-sep{color:var(--muted);font-size:12px;font-weight:600;opacity:.6;pointer-events:none;transition:opacity .2s;flex-shrink:0}
+.tab-group.sel .tab-sep{opacity:0}
+.tab-word{flex:1.1}
 
 /* Share box */
 .share-box{background:var(--field);border-radius:16px;padding:16px;margin:14px 0;text-align:left}
@@ -147,6 +149,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 .shake{animation:shake .3s ease 2;box-shadow:inset 0 0 0 1px var(--danger)!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="%231c1f23"/><g fill="none" stroke="%23ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><line x1="26" y1="15" x2="26" y2="23"/><line x1="38" y1="15" x2="38" y2="23"/><path d="M21 23 h22 v5 a11 11 0 0 1 -22 0 z"/><line x1="32" y1="39" x2="32" y2="51"/></g><path d="M35 25.5 L27.5 34 h4 l-2.5 6.5 8 -9.5 h-4.2 z" fill="%23f5853f"/></svg>">
 </head>
 <body>
 <div class="login-screen" id="loginScreen">
@@ -162,6 +165,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 <button class="tab tab-word active" data-tab="password" onclick="switchTab('password')">Secret Word</button>
 <div class="tab-group">
 <button class="tab" data-tab="random" onclick="switchTab('random')">Create</button>
+<span class="tab-sep">/</span>
 <button class="tab" data-tab="join" onclick="switchTab('join')">Join</button>
 </div>
 </div>
@@ -170,7 +174,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 <!-- PASSWORD TAB -->
 <div id="passwordTab">
 <p class="subtitle" style="margin-bottom:16px">Both pick an exact same word to connect. <span style="position:relative;display:inline-flex;align-items:center"><span class="info-dot" style="width:14px;height:14px;border-radius:50%;background:var(--field);display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--muted);cursor:help;border:1px solid var(--muted)">i</span><span class="info-tip" style="display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:11px;font-weight:400;padding:8px 12px;border-radius:10px;white-space:normal;width:240px;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.15);line-height:1.5">Pick any single word, 3+ characters, no spaces — longer and stranger is much safer, since anyone who guesses your word can join. Both people must type it exactly the same, and it's case-sensitive. The word becomes your room key and encrypts your messages. Use the same word anytime to reconnect.</span></span></p>
-<input type="text" id="passwordInput" placeholder="Type the same word as your friend" maxlength="64">
+<input type="text" id="passwordInput" placeholder="Type the same word as your friend" maxlength="64" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">
 <button class="btn-primary" onclick="joinWithPassword()">Enter room</button>
 <div class="error-text" id="passwordError"></div>
 </div>
@@ -193,14 +197,14 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 <!-- JOIN TAB -->
 <div id="joinTab" class="off">
 <p class="subtitle" style="margin-bottom:16px">Enter a room code</p>
-<input type="text" id="joinCode" placeholder="Room code">
+<input type="text" id="joinCode" placeholder="Room code" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false">
 <button class="btn-primary" id="joinBtn" onclick="joinRoom()">Join room</button>
 <div class="error-text" id="joinError"></div>
 </div>
 </div>
 <div style="margin-top:24px;text-align:center">
 <p style="font-size:11px;color:var(--muted)"><a href="legal.html" style="color:var(--muted);text-decoration:none;font-weight:600">Privacy &amp; terms</a> &nbsp;&middot;&nbsp; <a href="security.html" style="color:var(--muted);text-decoration:none;font-weight:600">How it works</a> &nbsp;&middot;&nbsp; <a href="report.html" style="color:var(--muted);text-decoration:none;font-weight:600">Report abuse</a></p>
-<p id="copyLine" onclick="revealParent()" style="font-size:10px;color:var(--muted);margin-top:8px;opacity:.7;cursor:default;transition:opacity .3s;user-select:none">&copy; 2026 sockets &mdash; no accounts, no history, nothing kept</p>
+<p id="copyLine" onclick="revealParent()" style="font-size:11px;font-weight:600;color:var(--muted);margin-top:8px;cursor:default;transition:opacity .3s;user-select:none">&copy; 2026 sockets &mdash; no accounts, no history, nothing kept</p>
 </div>
 </div>
 </div>
@@ -212,7 +216,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);c
 <div class="settings-item" style="margin-top:8px"><button onclick="event.stopPropagation(); goToLobby()" style="width:100%;background:var(--field);border:none;border-radius:12px;padding:10px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;font-family:inherit">Leave to lobby</button></div></div></div>
 <div class="status-chip" onclick="toggleActivity()"><span class="status-dot" id="statusDot"></span><span id="statusText">Alone</span><div class="activity-popover" id="activityPopover"><h4>Log</h4><ul class="activity-log" id="activityLog"></ul><h4 style="margin-top:12px">Status</h4><div id="activityStatus" style="font-size:12px;color:var(--ink);line-height:1.8"></div></div></div>
 </div>
-<div style="position:relative;padding:6px 12px;min-height:34px;display:flex;align-items:center;justify-content:center"><span class="store-notice" style="font-size:11px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 90px)">Nothing is stored. Close the tab and it disappears.</span><button class="panic-chip" onclick="panicDelete()" title="Press Esc" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)">PANIC</button></div>
+<div style="position:relative;padding:6px 90px;min-height:34px;display:flex;align-items:center;justify-content:center"><span class="store-notice" style="font-size:11px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Nothing is stored. Close the tab and it disappears.</span><button class="panic-chip" onclick="panicDelete()" title="Press Esc" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)">PANIC</button></div>
 <div class="chat-area" id="chatArea">
 </div>
 <div id="typingRow" style="height:20px;padding:0 20px 2px;display:none"><span id="typingText" style="font-size:11px;color:var(--muted);font-weight:500;display:inline-flex;align-items:center;gap:5px"></span></div>
@@ -269,11 +273,12 @@ let chatArea = document.getElementById("chatArea");
 
 // ===== Chat themes (transient — resets each visit, nothing persisted) =====
 const THEMES = {
-  daylight: { label: "Daylight", vars: { "--bg":"#f5f5f3","--surface":"#ffffff","--field":"#efefec","--ink":"#1c1f23","--muted":"#9aa0a6","--accent":"#f5853f","--green":"#3aa26b","--danger":"#c94f38" } },
-  ocean:    { label: "Ocean",    vars: { "--bg":"#eef3f6","--surface":"#ffffff","--field":"#e0e9ef","--ink":"#14303f","--muted":"#7a94a3","--accent":"#2f8fa8","--green":"#3aa26b","--danger":"#c94f38" } },
-  rose:     { label: "Rose",     vars: { "--bg":"#f7f0f0","--surface":"#ffffff","--field":"#f0e4e5","--ink":"#2e1f22","--muted":"#a68f92","--accent":"#c65b6e","--green":"#3aa26b","--danger":"#b3452f" } },
-  forest:   { label: "Forest",   vars: { "--bg":"#eef2ec","--surface":"#ffffff","--field":"#e2e9de","--ink":"#1e2a1f","--muted":"#8a9a86","--accent":"#5a8f4f","--green":"#3aa26b","--danger":"#c94f38" } },
-  midnight: { label: "Midnight", vars: { "--bg":"#14161a","--surface":"#1e2127","--field":"#2a2e35","--ink":"#e8eaed","--muted":"#7d8590","--accent":"#f5853f","--green":"#4cc38a","--danger":"#e5674f" } }
+  daylight: { label: "Daylight", vars: { "--bg":"#f5f5f3","--surface":"#ffffff","--field":"#efefec","--ink":"#1c1f23","--muted":"#6b7178","--accent":"#f5853f","--green":"#3aa26b","--danger":"#c94f38" } },
+  ocean:    { label: "Ocean",    vars: { "--bg":"#d3e4ee","--surface":"#ffffff","--field":"#c4dbe9","--ink":"#0f2c3c","--muted":"#3f5f73","--accent":"#1f7fa0","--green":"#3aa26b","--danger":"#c94f38" } },
+  rose:     { label: "Rose",     vars: { "--bg":"#f2dde1","--surface":"#fffafb","--field":"#f2d0d7","--ink":"#3d1f27","--muted":"#7d4f5b","--accent":"#c14a63","--green":"#3aa26b","--danger":"#b3452f" } },
+  forest:   { label: "Forest",   vars: { "--bg":"#d8e6d3","--surface":"#fbfdf9","--field":"#cadfc2","--ink":"#17301a","--muted":"#4c6647","--accent":"#4a8f42","--green":"#3aa26b","--danger":"#c94f38" } },
+  sand:     { label: "Sand",     vars: { "--bg":"#ede2cf","--surface":"#fffdf7","--field":"#e6d7bd","--ink":"#3a2f1c","--muted":"#7a6a4c","--accent":"#c58a3d","--green":"#3aa26b","--danger":"#c94f38" } },
+  midnight: { label: "Midnight", vars: { "--bg":"#14161a","--surface":"#1e2127","--field":"#2a2e35","--ink":"#e8eaed","--muted":"#9aa3ad","--accent":"#f5853f","--green":"#4cc38a","--danger":"#e5674f" } }
 };
 function applyTheme(name) {
   const t = THEMES[name]; if (!t) return;
@@ -361,6 +366,9 @@ async function autoReconnect(sess) {
 
 window.switchTab = function(tab) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+  const grp = document.querySelector(".tab-group");
+  if (grp) grp.classList.toggle("sel", tab === "random" || tab === "join");
+
   ["createError", "joinError", "passwordError"].forEach(id => document.getElementById(id).textContent = "");
   const map = { random: "randomTab", join: "joinTab", password: "passwordTab" };
   Object.entries(map).forEach(([key, id]) => document.getElementById(id).classList.toggle("off", key !== tab));
@@ -491,7 +499,7 @@ function showOfflinePage() {
     overlay = document.createElement("div");
     overlay.id = "panicOverlay";
     overlay.style.cssText = "position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;opacity:0;transition:opacity .3s ease";
-    overlay.innerHTML = '<div style="max-width:600px;margin:40px auto;padding:40px;font-family:Roboto,Arial,sans-serif;color:#333"><div style="margin-bottom:24px;width:76px;height:76px;border:3px solid #666;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:32px;color:#666;font-weight:bold">://</div><h1 style="font-size:28px;font-weight:400;margin-bottom:16px;color:#333">No internet</h1><p style="font-size:16px;color:#646464;margin-bottom:20px;line-height:1.6">There is something wrong with the proxy server, or the address is incorrect.</p><p style="font-size:16px;color:#646464;margin-bottom:6px"><span onclick="returnToChat()" style="cursor:pointer">Try:</span></p><ul style="margin-left:24px;margin-bottom:24px;list-style:disc"><li style="font-size:16px;color:#646464;margin-bottom:8px">Contacting the system admin</li><li style="font-size:16px;margin-bottom:8px"><span style="color:#1a73e8">Checking the proxy address</span></li></ul><p style="display:inline-block;background:#fff8e1;padding:6px 10px;font-size:14px;color:#333;font-family:monospace;margin-bottom:32px;border-radius:2px">ERR_PROXY_CONNECTION_FAILED</p><br><br><button style="border:1px solid #dadce0;background:#fff;color:#333;padding:8px 20px;border-radius:4px;font-size:14px;cursor:default;margin-top:16px">Details</button></div>';
+    overlay.innerHTML = '<div style="max-width:600px;margin:0 auto;padding:60px 40px 40px;font-family:\'Segoe UI\',Roboto,Arial,sans-serif;color:#5f6368"><svg width="78" height="90" viewBox="0 0 26 30" shape-rendering="crispEdges" style="margin-bottom:40px" aria-hidden="true"><g fill="#5f6368"><path d="M2 0h15v2H2zM2 0h2v30H2zM2 28h22v2H2zM22 8h2v22h-2zM17 0h2v2h-2zM19 2h2v2h-2zM21 4h2v2h-2zM17 2h2v6h-2zM17 6h6v2h-6z"/><rect x="8" y="10" width="2" height="4"/><rect x="15" y="10" width="2" height="4"/><rect x="11" y="18" width="4" height="2"/><rect x="9" y="20" width="2" height="2"/><rect x="15" y="20" width="2" height="2"/></g></svg><h1 style="font-size:26px;font-weight:400;margin:0 0 20px;color:#202124">No internet</h1><p style="font-size:15px;color:#5f6368;margin:0 0 22px;line-height:1.6">There is something wrong with the proxy server, or the address is incorrect.</p><p style="font-size:15px;color:#5f6368;margin:0 0 8px"><span onclick="returnToChat()" style="cursor:default">Try:</span></p><ul style="margin:0 0 24px 0;padding-left:40px;list-style:disc"><li style="font-size:15px;color:#5f6368;margin-bottom:10px">Contacting the system admin</li><li style="font-size:15px;margin-bottom:10px"><span style="color:#1a73e8">Checking the proxy address</span></li></ul><p style="display:inline-block;background:#fdf4d0;padding:4px 8px;font-size:14px;color:#5f6368;font-family:monospace;margin:0 0 44px">ERR_PROXY_CONNECTION_FAILED</p><br><button style="border:1px solid #dadce0;background:#fff;color:#3c4043;padding:9px 22px;border-radius:4px;font-size:14px;font-weight:500;cursor:default;font-family:inherit">Details</button></div>';
     document.body.appendChild(overlay);
   }
   overlay.style.display = "block";
@@ -582,7 +590,7 @@ async function startListening() {
   if (window._heartbeat) clearInterval(window._heartbeat);
   window._heartbeat = setInterval(function(){
     if (!leaving && currentRoomPath) myPresence.child("ts").set(Date.now());
-  }, 15000);
+  }, 10000);
   // Self-heal: if our presence entry is deleted while we're still connected
   // (e.g. a late onDisconnect from the connection before a refresh), re-assert it
   myPresence.on("value", function(snap) {
@@ -599,7 +607,8 @@ async function startListening() {
   db.ref(roomPathStr + "/settings").onDisconnect().remove();
   db.ref(roomPathStr + "/panic").onDisconnect().remove();
 
-  // If a partner's heartbeat goes stale (>40s), their tab likely closed without cleanup — prune them
+  // If a partner's heartbeat goes stale (>90s), their tab likely closed for good — prune them.
+  // 90s is well beyond a normal tab-switch/background, so backgrounding won't falsely drop anyone.
   if (window._staleCheck) clearInterval(window._staleCheck);
   window._staleCheck = setInterval(function(){
     if (!currentRoomPath) return;
@@ -608,12 +617,12 @@ async function startListening() {
       const now = Date.now();
       snap.forEach(function(c){
         const v = c.val();
-        if (c.key !== myId && v && v.ts && now - v.ts > 40000) {
+        if (c.key !== myId && v && v.ts && now - v.ts > 90000) {
           presenceRef.child(c.key).remove(); // triggers child_removed -> "Alone"
         }
       });
     }).catch(function(){});
-  }, 20000);
+  }, 30000);
 
   presenceRef.on("child_added", (snapshot) => {
     const data = snapshot.val();
@@ -972,11 +981,11 @@ window.revealParent = function() {
   el.style.opacity = "0";
   setTimeout(function() {
     el.innerHTML = "&copy; 2026 sockets &mdash; an " + PARENT + " project";
-    el.style.opacity = ".7";
+    el.style.opacity = "1";
   }, 300);
   parentTimer = setTimeout(function() {
     el.style.opacity = "0";
-    setTimeout(function() { el.innerHTML = original; el.style.opacity = ".7"; parentTimer = null; }, 300);
+    setTimeout(function() { el.innerHTML = original; el.style.opacity = "1"; parentTimer = null; }, 300);
   }, 2600);
 };
 
@@ -992,8 +1001,22 @@ window.addEventListener("pagehide", () => { leaving = true; cleanupPresence(); }
 // While hidden, the heartbeat naturally lapses; if the tab was truly closed, the partner prunes us after 40s.
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && currentRoomPath && !leaving) {
-    db.ref(currentRoomPath + "/presence/" + myId).set({ name: myName, online: true, ts: Date.now() });
-    db.ref(currentRoomPath + "/presence/" + myId).onDisconnect().remove();
+    // Returned from background: re-announce presence immediately and re-arm disconnect cleanup
+    const meRef = db.ref(currentRoomPath + "/presence/" + myId);
+    meRef.set({ name: myName, online: true, ts: Date.now() });
+    meRef.onDisconnect().remove();
+    // If a partner is present, make sure our status reflects it (in case we missed events while hidden)
+    db.ref(currentRoomPath + "/presence").get().then(function(snap){
+      if (!snap.exists()) return;
+      let partner = null;
+      snap.forEach(function(c){ if (c.key !== myId && c.val() && c.val().online) partner = c.val().name; });
+      if (partner) {
+        partnerOnline = true;
+        document.getElementById("statusDot").classList.add("online");
+        document.getElementById("statusText").textContent = partner + " is online";
+        db.ref(currentRoomPath).onDisconnect().cancel();
+      }
+    }).catch(function(){});
   }
 });
 
